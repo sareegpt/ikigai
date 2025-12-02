@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preference Explorer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #6b7280;
+      --radius-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .app {
+      max-width: 1000px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+
+    header {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+      padding: 20px 20px 24px;
+      border: 1px solid var(--border);
+    }
+
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .progress-steps {
+      display: flex;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .step-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      cursor: default;
+    }
+
+    .step-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .step-pill.done {
+      border-color: #a7f3d0;
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .step {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .step h2 {
+      margin: 0 0 4px;
+      font-size: 1.3rem;
+    }
+
+    .step-subtitle {
+      margin: 0 0 16px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .fields-grid.two-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    textarea,
+    select,
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font: inherit;
+      background: #f9fafb;
+      resize: vertical;
+      min-height: 70px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease,
+        background 0.15s ease;
+    }
+
+    textarea:focus,
+    select:focus,
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+      background: #ffffff;
+    }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-left,
+    .nav-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      border-radius: 999px;
+      padding: 8px 16px;
+      border: none;
+      font: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, box-shadow 0.15s ease,
+        background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .btn-primary:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 24px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: #f3f4f6;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      border: 1px solid var(--border);
+      margin-right: 4px;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+
+    .insights {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .insights strong {
+      color: var(--text-main);
+    }
+
+    .summary-section {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f9fafb;
+      border: 1px dashed var(--border);
+    }
+
+    .summary-section h3 {
+      margin: 0 0 4px;
+      font-size: 0.95rem;
+    }
+
+    .summary-section p {
+      margin: 0;
+      font-size: 0.85rem;
+      white-space: pre-line;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .tiny {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .danger {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Preference Explorer</h1>
+      <p>
+        A light-mode, interactive worksheet to help you discover what kind of
+        work and environment suits you best.
+      </p>
+    </header>
+
+    <div class="card" aria-live="polite">
+      <!-- Progress -->
+      <div class="progress">
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div class="progress-steps" id="progressSteps"></div>
+
+      <!-- Steps -->
+      <form id="preferencesForm" autocomplete="off">
+        <!-- STEP 1 -->
+        <section class="step active" data-step="1">
+          <span class="badge">Step 1 · What do you really want?</span>
+          <h2>Understand your core preferences</h2>
+          <p class="step-subtitle">
+            Take your time. Think about your natural pull — what energizes you
+            vs. what drains you.
+          </p>
+
+          <div class="fields-grid two-cols">
+            <div>
+              <label for="love">
+                What do you love doing?
+              </label>
+              <p class="hint">
+                Activities, topics, types of problems you genuinely enjoy.
+              </p>
+              <textarea id="love" data-pref="love"></textarea>
+            </div>
+
+            <div>
+              <label for="goodAt">
+                What are you naturally good at?
+              </label>
+              <p class="hint">
+                Skills, strengths, or compliments you receive often.
+              </p>
+              <textarea id="goodAt" data-pref="goodAt"></textarea>
+            </div>
+
+            <div>
+              <label for="worldNeeds">
+                What do you feel the world / others need more of?
+              </label>
+              <p class="hint">
+                Problems you care about solving or improvements you want to see.
+              </p>
+              <textarea id="worldNeeds" data-pref="worldNeeds"></textarea>
+            </div>
+
+            <div>
+              <label for="paidFor">
+                What can you (realistically) be paid for?
+              </label>
+              <p class="hint">
+                Roles, industries, or outcomes people already pay for.
+              </p>
+              <textarea id="paidFor" data-pref="paidFor"></textarea>
+            </div>
+          </div>
+
+          <div class="insights" id="insightsStep1">
+            <strong>Quick insight:</strong>
+            Start by filling in at least one box. As you type, the tool will
+            save your answers locally so you can return later.
+          </div>
+        </section>
+
+        <!-- STEP 2 -->
+        <section class="step" data-step="2">
+          <span class="badge">Step 2 · What does your company need?</span>
+          <h2>Map your preferences to reality</h2>
+          <p class="step-subtitle">
+            Think about the organization or market you are (or want to be)
+            in. Where could you create the most value?
+          </p>
+
+          <div class="fields-grid">
+            <div>
+              <label for="companyChallenges">
+                Biggest challenges you see
+              </label>
+              <p class="hint">
+                Where are things slow, frustrating, confusing, or full of
+                opportunity?
+              </p>
+              <textarea
+                id="companyChallenges"
+                data-pref="companyChallenges"
+              ></textarea>
+            </div>
+
+            <div class="fields-grid two-cols">
+              <div>
+                <label for="skillsAlign">
+                  How do your skills align with solving these?
+                </label>
+                <textarea
+                  id="skillsAlign"
+                  data-pref="skillsAlign"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="companyValues">
+                  What values matter most (to the company and to you)?
+                </label>
+                <p class="hint">
+                  E.g. creativity, reliability, impact, growth, autonomy,
+                  collaboration.
+                </p>
+                <textarea
+                  id="companyValues"
+                  data-pref="companyValues"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="insights" id="insightsStep2">
+            <strong>Hint:</strong> Try to spot overlaps between what you enjoy
+            and the problems that seem important where you work (or want to
+            work).
+          </div>
+        </section>
+
+        <!-- STEP 3 -->
+        <section class="step" data-step="3">
+          <span class="badge">Step 3 · Combine both</span>
+          <h2>Design your sweet spot</h2>
+          <p class="step-subtitle">
+            Look for intersections between your preferences and real needs in
+            the world.
+          </p>
+
+          <div class="fields-grid">
+            <div class="fields-grid two-cols">
+              <div>
+                <label for="intersections">
+                  Where do your strengths and interests intersect with real
+                  needs?
+                </label>
+                <textarea
+                  id="intersections"
+                  data-pref="intersections"
+                ></textarea>
+              </div>
+
+              <div>
+                <label for="futureTrends">
+                  Future trends or challenges that excite you
+                </label>
+                <textarea
+                  id="futureTrends"
+                  data-pref="futureTrends"
+                ></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label for="uniqueCombo">
+                A possible role / path that combines passion + need
+              </label>
+              <p class="hint">
+                Describe a job title or focus area that lives at this
+                intersection.
+              </p>
+              <textarea id="uniqueCombo" data-pref="uniqueCombo"></textarea>
+            </div>
+          </div>
+
+          <div class="insights" id="insightsStep3">
+            <strong>Mini-check:</strong> If your idea sounds exciting, useful,
+            and realistic, you’re close to a strong fit.
+          </div>
+        </section>
+
+        <!-- STEP 4 -->
+        <section class="step" data-step="4">
+          <span class="badge">Step 4 · Day-to-day reality</span>
+          <h2>Imagine a normal Tuesday</h2>
+          <p class="step-subtitle">
+            Turn your idea into something concrete: what would you actually do
+            most days?
+          </p>
+
+          <div class="fields-grid two-cols">
+            <div>
+              <label for="dailyWork">
+                Main activities you want to spend time on
+              </label>
+              <p class="hint">
+                E.g. deep focus work, meetings, coaching, analysis, design,
+                writing, building things.
+              </p>
+              <textarea id="dailyWork" data-pref="dailyWork"></textarea>
+            </div>
+
+            <div>
+              <label for="workEnvironment">
+                Ideal environment & collaboration style
+              </label>
+              <p class="hint">
+                Remote / in-person, quiet / energetic, solo / team-heavy,
+                flexible / structured.
+              </p>
+              <textarea
+                id="workEnvironment"
+                data-pref="workEnvironment"
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="successMeasures">
+                How would success be measured?
+              </label>
+              <p class="hint">
+                What concrete outcomes would show this role is working well?
+              </p>
+              <textarea
+                id="successMeasures"
+                data-pref="successMeasures"
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="obstacles">
+                Biggest obstacles or fears
+              </label>
+              <textarea id="obstacles" data-pref="obstacles"></textarea>
+            </div>
+          </div>
+
+          <div class="insights" id="insightsStep4">
+            <strong>Reality check:</strong> If you imagine your average day in
+            this role and it feels satisfying (even when it’s not glamorous),
+            that’s a good sign.
+          </div>
+        </section>
+
+        <!-- STEP 5 -->
+        <section class="step" data-step="5">
+          <span class="badge">Step 5 · Snapshot & next steps</span>
+          <h2>Your evolving preference profile</h2>
+          <p class="step-subtitle">
+            This is a living document. You can revisit and edit it whenever
+            your preferences shift.
+          </p>
+
+          <div class="fields-grid">
+            <div class="fields-grid two-cols">
+              <div>
+                <label for="valueCreated">
+                  Value / impact you want to create
+                </label>
+                <textarea id="valueCreated" data-pref="valueCreated"></textarea>
+              </div>
+
+              <div>
+                <label for="timeline">
+                  When could you realistically demonstrate that value?
+                </label>
+                <textarea id="timeline" data-pref="timeline"></textarea>
+              </div>
+            </div>
+
+            <div class="fields-grid two-cols">
+              <div>
+                <label for="evidence">
+                  Evidence or signals that this path is right for you
+                </label>
+                <textarea id="evidence" data-pref="evidence"></textarea>
+              </div>
+
+              <div>
+                <label for="backupPlan">
+                  Backup / experiment plan
+                </label>
+                <textarea id="backupPlan" data-pref="backupPlan"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-section" id="summarySection">
+            <h3>Your current snapshot</h3>
+            <p id="summaryText">
+              Fill in the steps, then click “Update snapshot” to generate a
+              quick summary of your preferences.
+            </p>
+          </div>
+
+          <div class="nav-row" style="margin-top: 16px">
+            <div class="nav-left">
+              <button
+                type="button"
+                class="btn-ghost"
+                id="clearDataBtn"
+                title="Clear everything and start again"
+              >
+                🧹 Clear all answers
+              </button>
+            </div>
+            <div class="nav-right">
+              <button
+                type="button"
+                class="btn-primary"
+                id="updateSummaryBtn"
+              >
+                🔍 Update snapshot
+              </button>
+            </div>
+          </div>
+
+          <p class="tiny">
+            Your answers are stored only in your browser using localStorage.
+            Clearing your browser storage or using a different device will reset
+            this tool.
+          </p>
+        </section>
+      </form>
+
+      <!-- Navigation buttons (shared) -->
+      <div class="nav-row">
+        <div class="nav-left">
+          <button type="button" class="btn-ghost" id="prevBtn">
+            ← Back
+          </button>
+        </div>
+        <div class="nav-right">
+          <button type="button" class="btn-primary" id="nextBtn">
+            Next →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "preferenceExplorer_v1";
+
+      const steps = Array.from(document.querySelectorAll(".step"));
+      const progressFill = document.getElementById("progressFill");
+      const progressSteps = document.getElementById("progressSteps");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const updateSummaryBtn = document.getElementById("updateSummaryBtn");
+      const clearDataBtn = document.getElementById("clearDataBtn");
+      const summaryText = document.getElementById("summaryText");
+      const form = document.getElementById("preferencesForm");
+      const fields = Array.from(document.querySelectorAll("[data-pref]"));
+
+      let currentStepIndex = 0;
+
+      // Build step pills
+      steps.forEach((step, index) => {
+        const pill = document.createElement("span");
+        pill.className = "step-pill";
+        pill.dataset.index = index.toString();
+        pill.textContent = (index + 1).toString();
+        progressSteps.appendChild(pill);
+      });
+
+      function updateProgressUI() {
+        const total = steps.length;
+        const progressPercent = ((currentStepIndex + 1) / total) * 100;
+        progressFill.style.width = progressPercent + "%";
+
+        const pills = progressSteps.querySelectorAll(".step-pill");
+        pills.forEach((pill, index) => {
+          pill.classList.remove("active", "done");
+          if (index === currentStepIndex) {
+            pill.classList.add("active");
+          } else if (index < currentStepIndex) {
+            pill.classList.add("done");
+          }
+        });
+
+        prevBtn.disabled = currentStepIndex === 0;
+        nextBtn.textContent =
+          currentStepIndex === total - 1 ? "Finish" : "Next →";
+      }
+
+      function showStep(index) {
+        steps.forEach((step, i) => {
+          step.classList.toggle("active", i === index);
+        });
+        currentStepIndex = index;
+        updateProgressUI();
+      }
+
+      prevBtn.addEventListener("click", () => {
+        if (currentStepIndex > 0) showStep(currentStepIndex - 1);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        if (currentStepIndex < steps.length - 1) {
+          showStep(currentStepIndex + 1);
+        } else {
+          // On last step, ensure summary is up to date
+          generateSummary();
+        }
+      });
+
+      // Save & load data
+      function saveData() {
+        const data = {};
+        fields.forEach((field) => {
+          data[field.id] = field.value;
+        });
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          console.warn("Unable to save preferences:", e);
+        }
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          fields.forEach((field) => {
+            if (Object.prototype.hasOwnProperty.call(data, field.id)) {
+              field.value = data[field.id] || "";
+            }
+          });
+        } catch (e) {
+          console.warn("Unable to load preferences:", e);
+        }
+      }
+
+      fields.forEach((field) => {
+        field.addEventListener("input", () => {
+          saveData();
+        });
+      });
+
+      // Simple word-frequency-based "learning"
+      function getTopWords() {
+        const text = fields
+          .map((f) => f.value || "")
+          .join(" ")
+          .toLowerCase();
+
+        const words = text
+          .split(/[^a-zA-Z0-9À-ž]+/)
+          .filter((w) => w.length > 3);
+
+        const stopWords = new Set([
+          "this",
+          "that",
+          "with",
+          "have",
+          "from",
+          "where",
+          "which",
+          "about",
+          "would",
+          "could",
+          "should",
+          "them",
+          "they",
+          "will",
+          "just",
+          "like",
+          "into",
+          "your",
+          "very",
+          "also",
+        ]);
+
+        const counts = {};
+        words.forEach((w) => {
+          if (stopWords.has(w)) return;
+          counts[w] = (counts[w] || 0) + 1;
+        });
+
+        const sorted = Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([word]) => word);
+
+        return sorted;
+      }
+
+      function generateSummary() {
+        const values = {};
+        fields.forEach((field) => {
+          values[field.id] = (field.value || "").trim();
+        });
+
+        const topWords = getTopWords();
+        const highlight =
+          topWords.length > 0
+            ? "You keep mentioning: " + topWords.join(", ") + "."
+            : "As you add more detail, key themes will appear here.";
+
+        const lines = [];
+
+        if (values.love || values.goodAt) {
+          lines.push(
+            `• You’re energized by: ${values.love || "…"}\n  and you’re confident in: ${
+              values.goodAt || "…"
+            }`
+          );
+        }
+
+        if (values.companyChallenges || values.skillsAlign) {
+          lines.push(
+            `• Problems you notice: ${
+              values.companyChallenges || "…"
+            }\n  Ways you could help: ${values.skillsAlign || "…"}`
+          );
+        }
+
+        if (values.uniqueCombo) {
+          lines.push(
+            `• A possible “sweet spot” role for you is:\n  ${values.uniqueCombo}`
+          );
+        }
+
+        if (values.dailyWork || values.workEnvironment) {
+          lines.push(
+            `• Day-to-day, you want to spend time on:\n  ${
+              values.dailyWork || "…"
+            }\n  In an environment that feels like:\n  ${
+              values.workEnvironment || "…"
+            }`
+          );
+        }
+
+        if (values.valueCreated) {
+          lines.push(
+            `• The value you most want to create:\n  ${values.valueCreated}`
+          );
+        }
+
+        if (lines.length === 0) {
+          summaryText.textContent =
+            "Once you’ve filled in a few boxes above, I’ll generate a snapshot of what you seem to want, where you can add the most value, and how you like to work.";
+        } else {
+          summaryText.textContent = highlight + "\n\n" + lines.join("\n\n");
+        }
+      }
+
+      if (updateSummaryBtn) {
+        updateSummaryBtn.addEventListener("click", () => {
+          generateSummary();
+        });
+      }
+
+      if (clearDataBtn) {
+        clearDataBtn.addEventListener("click", () => {
+          if (
+            !confirm(
+              "Clear all answers and reset the tool? This cannot be undone."
+            )
+          ) {
+            return;
+          }
+          fields.forEach((field) => {
+            field.value = "";
+          });
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (e) {
+            console.warn("Unable to clear storage:", e);
+          }
+          generateSummary();
+        });
+      }
+
+      // Initialize
+      loadData();
+      updateProgressUI();
+      generateSummary();
+
+      // Allow submit via Enter in some fields without reloading
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+      });
+    })();
+  </script>
+</body>
+</html>
